@@ -1,0 +1,216 @@
+import nltk
+import re
+import random
+from datetime import datetime
+
+nltk.download('punkt', quiet=True)
+nltk.download('punkt_tab', quiet=True)
+nltk.download('wordnet', quiet=True)
+nltk.download('stopwords', quiet=True)
+nltk.download('averaged_perceptron_tagger', quiet=True)
+
+from nltk.stem import WordNetLemmatizer
+from nltk.corpus import stopwords
+
+lemmatizer = WordNetLemmatizer()
+stop_words = set(stopwords.words('english'))
+
+
+# KNOWLEDGE BASE  (FAQs + General Knowledge)
+
+
+knowledge_base = {
+
+    "greet": {
+        "patterns": ["hello", "hi", "hey", "good morning", "good evening", "good afternoon", "howdy", "sup", "what's up"],
+        "responses": [
+            "Hello! 👋 How can I help you today?",
+            "Hi there! What can I do for you?",
+            "Hey! Great to see you. Ask me anything!",
+        ]
+    },
+
+    "bye": {
+        "patterns": ["bye", "goodbye", "see you", "take care", "exit", "quit", "later"],
+        "responses": [
+            "Goodbye! Have a great day! 😊",
+            "See you later! Take care!",
+            "Bye! Feel free to come back anytime.",
+        ]
+    },
+
+    "name": {
+        "patterns": ["what is your name", "who are you", "your name", "what are you called", "introduce yourself"],
+        "responses": [
+            "I'm DigiBot 🤖 — your AI assistant built for the Digital Bhem Python Internship!",
+            "My name is DigiBot! How can I help you?",
+        ]
+    },
+
+    "how_are_you": {
+        "patterns": ["how are you", "how do you do", "are you okay", "how's it going", "you good"],
+        "responses": [
+            "I'm doing great, thanks for asking! 😄 How about you?",
+            "Feeling fantastic! Always ready to help. 🚀",
+        ]
+    },
+
+    "python": {
+        "patterns": ["what is python", "tell me about python", "python programming", "why python", "python language"],
+        "responses": [
+            "Python 🐍 is a high-level, easy-to-read programming language. It's widely used for web dev, data science, AI, automation, and more!",
+            "Python is a versatile language known for its simple syntax. It's great for beginners and professionals alike!",
+        ]
+    },
+
+    "ml": {
+        "patterns": ["what is machine learning", "machine learning", "ml", "deep learning", "neural network", "artificial intelligence", "ai"],
+        "responses": [
+            "Machine Learning (ML) 🧠 is a branch of AI where computers learn from data to make predictions without being explicitly programmed.",
+            "AI & ML are technologies that allow machines to learn patterns from data and make intelligent decisions!",
+        ]
+    },
+
+    "nltk": {
+        "patterns": ["what is nltk", "nltk", "natural language processing", "nlp", "text processing"],
+        "responses": [
+            "NLTK (Natural Language Toolkit) 📚 is a Python library for working with human language data — tokenization, stemming, tagging, parsing, and more!",
+            "NLP (Natural Language Processing) helps computers understand, interpret, and generate human language. NLTK is a popular Python library for this!",
+        ]
+    },
+
+    "digitalbhem": {
+        "patterns": ["digital bhem", "digitalbhem", "company", "internship", "digibhem"],
+        "responses": [
+            "Digital Bhem is a web development company with the tagline 'We Make Websites That Make Money'. They offer internship programs in Python, web dev, and more! 🌐",
+        ]
+    },
+
+    "time": {
+        "patterns": ["what time is it", "current time", "time now", "tell me the time"],
+        "responses": [f"The current time is {datetime.now().strftime('%I:%M %p')} 🕐"]
+    },
+
+    "date": {
+        "patterns": ["what is today's date", "today's date", "what day is it", "current date"],
+        "responses": [f"Today is {datetime.now().strftime('%A, %B %d, %Y')} 📅"]
+    },
+
+    "thanks": {
+        "patterns": ["thank you", "thanks", "thank you so much", "thanks a lot", "thx", "ty"],
+        "responses": [
+            "You're welcome! 😊",
+            "Happy to help! Anything else?",
+            "No problem at all! 👍",
+        ]
+    },
+
+    "help": {
+        "patterns": ["help", "what can you do", "features", "capabilities", "what do you know"],
+        "responses": [
+            "I can answer questions about:\n  🐍 Python programming\n  🤖 AI & Machine Learning\n  📚 NLTK & NLP\n  🌐 Digital Bhem\n  💬 General conversation\n  ⏰ Time & Date\n\nJust ask away!"
+        ]
+    },
+
+    "joke": {
+        "patterns": ["tell me a joke", "joke", "make me laugh", "funny"],
+        "responses": [
+            "Why do programmers prefer dark mode? 😄 Because light attracts bugs!",
+            "Why did the Python programmer break up? Because they had too many issues! 🐍",
+            "What do you call a fish with no eyes? A fsh! 🐟",
+        ]
+    },
+
+    "weather": {
+        "patterns": ["weather", "what is the weather", "is it raining", "temperature today"],
+        "responses": [
+            "I don't have access to live weather data, but you can check Google Weather or Weather.com for current updates! 🌦️",
+        ]
+    },
+}
+
+
+
+
+
+def preprocess(text):
+    """Lowercase, remove punctuation, tokenize, remove stopwords, lemmatize."""
+    text = text.lower()
+    text = re.sub(r'[^\w\s]', '', text)
+    tokens = nltk.word_tokenize(text)
+    tokens = [lemmatizer.lemmatize(t) for t in tokens if t not in stop_words]
+    return tokens
+
+def match_intent(user_input):
+    """Find the best matching intent from the knowledge base."""
+    user_tokens = preprocess(user_input)
+    user_text_clean = " ".join(user_tokens)
+
+    best_intent = None
+    best_score = 0
+
+    for intent, data in knowledge_base.items():
+        for pattern in data["patterns"]:
+            pattern_tokens = preprocess(pattern)
+            pattern_text = " ".join(pattern_tokens)
+
+
+            matches = sum(1 for token in pattern_tokens if token in user_tokens)
+
+            substring_bonus = 2 if pattern_text in user_text_clean or user_text_clean in pattern_text else 0
+            score = matches + substring_bonus
+
+            if score > best_score:
+                best_score = score
+                best_intent = intent
+
+    return best_intent if best_score > 0 else None
+
+def get_response(user_input):
+    """Generate chatbot response."""
+    if not user_input.strip():
+        return "Please say something! I'm listening. 👂"
+
+    intent = match_intent(user_input)
+
+    if intent:
+        return random.choice(knowledge_base[intent]["responses"])
+    else:
+        fallbacks = [
+            "Hmm, I'm not sure about that. Could you rephrase? 🤔",
+            "Interesting question! I'm still learning. Try asking about Python, AI, or NLTK!",
+            "I didn't quite get that. Type 'help' to see what I can do! 😊",
+            "That's beyond my knowledge for now. Try asking something else!",
+        ]
+        return random.choice(fallbacks)
+
+
+# MAIN CHAT LOOP
+
+
+def main():
+    print("=" * 50)
+    print("   🤖 DigiBot - Digital Bhem Chatbot")
+    print("   Powered by NLTK | Python Internship")
+    print("=" * 50)
+    print("Type 'help' to see topics | Type 'bye' to exit\n")
+
+    while True:
+        try:
+            user_input = input("You: ").strip()
+        except (KeyboardInterrupt, EOFError):
+            print("\nDigiBot: Goodbye! 👋")
+            break
+
+        if not user_input:
+            continue
+
+        response = get_response(user_input)
+        print(f"DigiBot: {response}\n")
+
+        # Exit condition
+        exit_words = ["bye", "goodbye", "exit", "quit", "see you", "later"]
+        if any(word in user_input.lower() for word in exit_words):
+            break
+
+main()
